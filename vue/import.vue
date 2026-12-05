@@ -178,6 +178,7 @@
     },
     refreshTemplateImport() {
        let res;
+       this.generatedScriptText = "";
        if(processJSON==undefined){
            this.generateTextElem.innerHTML = "<span style='color:red;'>Failed - processJSON missing.</span>";
           return;
@@ -194,7 +195,6 @@
            this.generateTextElem.innerHTML = "<span style='color:red;'>Failed - "+error+".</span>";
            return;
        }
-        this.generatedScriptText  = "";
          this.generatedScriptText  +=  "ClearIO // clear old GPIO/channels"+"\n";
          this.generatedScriptText  +=  "lfs_format // clear LFS"+"\n";
          this.generatedScriptText  +=  "StartupCommand \"\"  // clear STARTUP"+"\n";

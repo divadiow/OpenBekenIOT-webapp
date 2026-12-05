@@ -332,27 +332,49 @@ function processJSON_OpenBekenTemplateStyle(tmpl) {
     
     let desc = "";
     let scr = "";
+    const warnings = [];
+    const oldRoleNames = {
+        button: "Btn", button_n: "Btn_n", relay: "Rel", relay_n: "Rel_n",
+        sm2135_dat: "SM2135DAT", sm2135_clk: "SM2135CLK",
+        sm2235_dat: "SM2235DAT", sm2235_clk: "SM2235CLK",
+        cht8305_sda: "CHT83XX_SDA", cht8305_sck: "CHT83XX_SCK"
+    };
     for (const pin in pins) {
-        pinDesc = pins[pin];
+        const pinDesc = pins[pin];
         console.log(`Pin ${pin} is connected to ${pinDesc}.`);
-        [roleName, channel, channel2] = pinDesc.split(';');
+        let [roleName, channel = "0", channel2] = pinDesc.split(';').map(value => value.trim());
+        channel = channel || "0";
         // remap some old convention
-        if(roleName == "Button") {roleName = "Btn"; }
-        if(roleName == "Button_n") {roleName = "Btn_n"; }
-        if(roleName == "Relay") {roleName = "Rel"; }
-        if(roleName == "Relay_n") {roleName = "Rel_n"; }
+        roleName = oldRoleNames[roleName.toLowerCase()] || roleName;
         desc += "- P"+pin+" is " + roleName + " on channel " + channel +"\n";
-        scr += "backlog setPinRole "+pin+" "+roleName+"; setPinChannel " + pin + " " +channel;
+        scr += "backlog setPinChannel " + pin + " " + channel;
         // setPinChannel command can take now third argument, which is optional
-        if(channel2 != undefined && channel2 != 0)
+        if(channel2 != undefined && channel2 != "")
         {
             scr += " " +channel2+"";
         }
-        scr += "\n";
+        scr += "; setPinRole " + pin + " " + roleName + "\n";
       }
-      if(tmpl.flags != undefined) {
-        scr += "Flags "+tmpl.flags+"\n";
-        desc += "- Flags are set to " + tmpl.flags +"\n";
+      if(tmpl.flags != undefined && String(tmpl.flags).trim() !== "") {
+        // Keep masks as decimal text: JavaScript numbers cannot hold all 64 bits.
+        const flags = String(tmpl.flags).trim().replace(/^0+(?=\d)/, "");
+        const maxFlags = "18446744073709551615";
+        if((typeof tmpl.flags === "string" || Number.isSafeInteger(tmpl.flags)) &&
+            /^\d+$/.test(flags) && (flags.length < maxFlags.length ||
+            (flags.length === maxFlags.length && flags <= maxFlags))) {
+            scr = "Flags " + flags + "\n" + scr;
+            desc += "- Flags are set to " + flags +"\n";
+        } else {
+            warnings.push("Invalid flags value. Use an unsigned 64-bit decimal string.");
+        }
+      } else if(tmpl.flag != undefined && String(tmpl.flag).trim() !== "") {
+        const flag = String(tmpl.flag).trim();
+        if(/^\d+$/.test(flag) && Number(flag) <= 63) {
+            scr = "SetFlag " + Number(flag) + " 1\n" + scr;
+            desc += "- Flag " + Number(flag) + " is enabled\n";
+        } else {
+            warnings.push("Invalid legacy flag index. Check whether this template needs a flags mask instead.");
+        }
       }
       if(tmpl.command != undefined) {
         if(tmpl.command.length > 0) {
@@ -363,8 +385,12 @@ function processJSON_OpenBekenTemplateStyle(tmpl) {
     const res = {
       desc: desc,
       scr: scr,
-      tmpl: tmpl
+      tmpl: tmpl,
+      warnings: warnings
     };
+    for(const warning of warnings) {
+        res.desc += "WARNING: " + warning + "\n";
+    }
     return res;
 }
 function fetchJSONSync(url) {
@@ -380,8 +406,12 @@ function fetchJSONSync(url) {
   }
 function processJSONInternal(txt) {
     let js = JSON.parse(txt);
-    if(js.pins != undefined && js.chip != undefined && js.board != undefined) {
-        return processJSON_OpenBekenTemplateStyle(js);
+    if(js.pins != undefined && js.chip != undefined) {
+        const result = processJSON_OpenBekenTemplateStyle(js);
+        if(result.warnings.length) {
+            throw new Error(result.warnings.join(" "));
+        }
+        return result;
     }
     console.log(js);
     let user_param_key = findUserParamKey(js);
