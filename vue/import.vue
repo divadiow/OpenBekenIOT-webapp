@@ -28,6 +28,9 @@
                <br>
         <p id ="generateTextID" v-text="generateText"></p>
         <textarea id="generatedScriptField" placeholder="Here script will appear" style="vertical-align: top; width: 280px; height:500px"  v-model="generatedScriptText"></textarea>
+        <h4>Startup command</h4>
+        <p>This text is saved after the script above. It can contain multiple lines and quoted text. Restart the device to run the complete startup command.</p>
+        <textarea id="startupCommandField" placeholder="No startup command" style="width: 280px; height:180px" v-model="startupCommandText" aria-label="Startup command"></textarea>
        <br>
       </div>
 
@@ -35,7 +38,7 @@
       <h3>3. Apply Script</h3>
       <p>Once you are happy with the script, use button below to apply:</p>
                <br>
-       <button @click="applyScript()">Clear OBK and apply new script from above</button>
+       <button @click="applyScript()" :disabled="applyingScript">Clear OBK and apply new script from above</button>
        <br>
        <br>
        Script execution log:
@@ -64,6 +67,8 @@
         generateText:"",
         importTemplateText: "",
         generatedScriptText: "",
+        startupCommandText: null,
+        applyingScript: false,
         progressText: "",
         generateTextElem:undefined,
         progressTextElem:undefined,
@@ -103,7 +108,7 @@
            this.progressTextElem.innerHTML += "<span style='color:red;'>FAILED! Please check network and retry.</span>";
         }
       },
-      async sendLines(lines) {
+      async sendLines(lines, startupCommand) {
         this.progressTextElem.innerHTML = "Send started...";
         let idx = 0;
       for (let line of lines) {
@@ -115,6 +120,10 @@
         await this.sendLine(line,this.onSendFailed);
         idx++;
       }
+        if(startupCommand !== null) {
+          this.progressTextElem.innerHTML += " Saving startup command...";
+          await this.saveStartupCommand(startupCommand);
+        }
         this.progressTextElem.innerHTML += "<span style='color:green;'> Send done!</span>";
         this.progressTextElem.innerHTML += "<span style='color:green;'> Please restart device if needed.</span>";
     },
@@ -144,16 +153,33 @@
         });
       });
     },
-      applyScript() {
-
-        const lines = this.generatedScriptText.split("\n");
-
-       // lines.unshift("ClearIO");
-        for (let i = 0; i < lines.length; i++) {
-          const line = lines[i];
-         // alert("line " +line);
+      async saveStartupCommand(command) {
+        const response = await fetch(window.device + '/api/pins', {
+          method: 'POST', body: JSON.stringify({ deviceCommand: command })
+        });
+        const result = await response.text();
+        if(!response.ok) {
+          throw new Error("Saving the startup command failed (HTTP " + response.status + "): " + result);
         }
-        this.sendLines(lines);
+        const infoResponse = await fetch(window.device + '/api/info');
+        if(!infoResponse.ok) {
+          throw new Error("Could not verify the startup command (HTTP " + infoResponse.status + ").");
+        }
+        const info = await infoResponse.json();
+        if(info.startcmd !== command) {
+          throw new Error("The startup command was not saved exactly. Update the device firmware and try again.");
+        }
+      },
+      async applyScript() {
+        if(this.applyingScript || (!this.generatedScriptText.trim() && this.startupCommandText === null)) return;
+        this.applyingScript = true;
+        try {
+          await this.sendLines(this.generatedScriptText.split("\n"), this.startupCommandText);
+        } catch(error) {
+          this.progressTextElem.textContent += " Failed: " + error.message;
+        } finally {
+          this.applyingScript = false;
+        }
       },
       setImportSrc(txt){
         //alert(txt);
@@ -178,6 +204,8 @@
     },
     refreshTemplateImport() {
        let res;
+       this.generatedScriptText = "";
+       this.startupCommandText = null;
        if(processJSON==undefined){
            this.generateTextElem.innerHTML = "<span style='color:red;'>Failed - processJSON missing.</span>";
           return;
@@ -189,12 +217,12 @@
           return;
        }
        try {
-           res = processJSON(jsonText);
+           res = processJSON(jsonText, { separateStartupCommand: true });
        } catch (error) {
            this.generateTextElem.innerHTML = "<span style='color:red;'>Failed - "+error+".</span>";
            return;
        }
-        this.generatedScriptText  = "";
+         this.startupCommandText = res.startupCommand == null ? null : res.startupCommand;
          this.generatedScriptText  +=  "ClearIO // clear old GPIO/channels"+"\n";
          this.generatedScriptText  +=  "lfs_format // clear LFS"+"\n";
          this.generatedScriptText  +=  "StartupCommand \"\"  // clear STARTUP"+"\n";

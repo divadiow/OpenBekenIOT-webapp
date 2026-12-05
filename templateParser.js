@@ -8,7 +8,7 @@ function findUserParamKey(js)
         
     return js;
 }
-function processJSON_UserParamKeyStyle(js,user_param_key) {
+function processJSON_UserParamKeyStyle(js,user_param_key, options = {}) {
     console.log("Entering processJSON_UserParamKeyStyle");
     let tmpl = {
         vendor: "Tuya",
@@ -315,19 +315,42 @@ function processJSON_UserParamKeyStyle(js,user_param_key) {
     }
     let ele_rx = user_param_key.ele_rx;
     let ele_tx = user_param_key.ele_tx;
+    let startupCommand = null;
     if(user_param_key.ele_rx != undefined) {
         desc += "- BL0942 (?) RX on P"+ele_rx+"\n";
         desc += "- BL0942 (?) TX on P"+ele_tx+"\n";
-        scr += "StartupCommand \"startDriver BL0942\""+"\n";
+        startupCommand = "startDriver BL0942";
+        tmpl.command = startupCommand;
     }
+  const startup = formatTemplateStartupCommand(startupCommand, options);
   const res = {
-    desc: desc,
-    scr: scr,
-    tmpl: tmpl
+    desc: desc + startup.desc,
+    scr: scr + startup.scr,
+    tmpl: tmpl,
+    startupCommand: startup.startupCommand
   };
   return res;
 }
-function processJSON_OpenBekenTemplateStyle(tmpl) {
+function formatTemplateStartupCommand(command, options) {
+    const result = { scr: "", desc: "", startupCommand: command == null ? null : command };
+    if(command == null || command === "") return result;
+    if(typeof command !== "string") {
+        throw new Error("The startup command must be a string.");
+    }
+    // The CLI tokenizer has 512 bytes for the command, quotes and terminator.
+    const canUseCLI = !/["\r\n]/.test(command) && !command.startsWith("$") &&
+        new TextEncoder().encode(command).length <= 509;
+    if(options.separateStartupCommand) {
+        result.desc = "- Startup command will be saved separately:\n" + command + "\n";
+    } else if(canUseCLI) {
+        result.scr = "StartupCommand \"" + command + "\"\n";
+        result.desc = "- StartupCommand is set to " + command + "\n";
+    } else {
+        result.desc = "- Save the startup command separately in Config > Startup command:\n" + command + "\n";
+    }
+    return result;
+}
+function processJSON_OpenBekenTemplateStyle(tmpl, options = {}) {
     let pins = tmpl.pins;
     
     let desc = "";
@@ -354,16 +377,12 @@ function processJSON_OpenBekenTemplateStyle(tmpl) {
         scr += "Flags "+tmpl.flags+"\n";
         desc += "- Flags are set to " + tmpl.flags +"\n";
       }
-      if(tmpl.command != undefined) {
-        if(tmpl.command.length > 0) {
-            scr += "StartupCommand \""+tmpl.command+"\"\n";
-            desc += "- StartupCommand is set to " + tmpl.command +"\n";
-        }
-      }
+    const startup = formatTemplateStartupCommand(tmpl.command, options);
     const res = {
-      desc: desc,
-      scr: scr,
-      tmpl: tmpl
+      desc: desc + startup.desc,
+      scr: scr + startup.scr,
+      tmpl: tmpl,
+      startupCommand: startup.startupCommand
     };
     return res;
 }
@@ -378,21 +397,21 @@ function fetchJSONSync(url) {
       throw new Error('Failed to fetch JSON: ' + xhr.status);
     }
   }
-function processJSONInternal(txt) {
+function processJSONInternal(txt, options = {}) {
     let js = JSON.parse(txt);
     if(js.pins != undefined && js.chip != undefined && js.board != undefined) {
-        return processJSON_OpenBekenTemplateStyle(js);
+        return processJSON_OpenBekenTemplateStyle(js, options);
     }
     console.log(js);
     let user_param_key = findUserParamKey(js);
     console.log(user_param_key);
-    return processJSON_UserParamKeyStyle(js,user_param_key);
+    return processJSON_UserParamKeyStyle(js,user_param_key, options);
 }
-function processJSON(txt) {
+function processJSON(txt, options = {}) {
     if (txt.startsWith("http")) {
        txt = fetchJSONSync(txt);
     }
-    return processJSONInternal(txt);
+    return processJSONInternal(txt, options);
 }
 // Helper to make safe filenames
 function sanitizeFilename(name) {
