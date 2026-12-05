@@ -7,12 +7,14 @@ on:
       - schema.json
       - scripts/validate-devices.py
       - .github/workflows/validate-devices.yml
+      - .github/workflows/gh-pages.yml
   pull_request:
     paths:
       - devices.json
       - schema.json
       - scripts/validate-devices.py
       - .github/workflows/validate-devices.yml
+      - .github/workflows/gh-pages.yml
 
 permissions:
   contents: read
