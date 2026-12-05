@@ -1,6 +1,6 @@
 {
   "$id": "https://github.com/OpenBekenIOT/webapp/schema.json",
-  "$schema": "http://json-schema.org/draft-04/schema#",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "DeviceDatabase",
   "description": "OpenBK7231T Device database",
   "type": "object",
@@ -22,7 +22,7 @@
     "device": {
       "description": "Device definition",
       "type": "object",
-      "required": ["vendor", "name", "chip", "pins", "image", "wiki"],
+      "required": ["name", "chip"],
       "properties": {
         "vendor": {
           "description": "Vendor",
@@ -45,14 +45,26 @@
           "type": "string"
         },
         "pins": {
-          "description": "Pin definitions",
+          "description": "GPIO roles with optional channels: role;channel;channel2. May be empty or absent when no pin mapping is available.",
           "type": "object",
-          "minProperties": 1,
           "patternProperties": {
-            "^[0-9]*$": {
+            "^[0-9]+$": {
               "type": "string"
             }
+          },
+          "additionalProperties": false
+        },
+        "pin_notes": {
+          "description": "Optional descriptive notes about individual pins; not part of the GPIO configuration.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
           }
+        },
+        "bDetailed": {
+          "description": "Whether the linked discussion contains a detailed flashing guide: 1 for yes, 0 for no.",
+          "type": "string",
+          "enum": ["0", "1"]
         },
         "image": {
           "description": "Main image url",
@@ -74,18 +86,39 @@
           }
         },
         "command": {
-          "description": "Startup command",
-          "type": "string",
-          "maxLength": 511
+          "description": "Startup command or script. The firmware and import method determine the supported byte length.",
+          "type": "string"
+        },
+        "flags": {
+          "description": "Complete flag bitmask. Store as a decimal string to preserve all 64 bits; omit when the template should leave flags unchanged.",
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9]+$",
+              "maxLength": 20
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          ]
         },
         "flag": {
-          "description": "OBK Device flag to set (see new_pins.h)",
-          "type": "number",
+          "description": "Legacy single flag index to enable without replacing other flags (see new_pins.h). This is not a bitmask.",
+          "type": "integer",
           "minimum": 0,
-          "maximum": 15
+          "maximum": 63
         },
         "keywords": {
           "description": "Keywords",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tags": {
+          "description": "Additional searchable device metadata",
           "type": "array",
           "items": {
             "type": "string"
