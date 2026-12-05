@@ -4532,7 +4532,7 @@
       "model": "ANT325 V0",
       "chip": "BL602",
       "board": "XT-BL12",
-      "flags": "-2080373664",
+      "flags": "2214593632",
       "keywords": ["Feed", "DS18B20"],
       "pins": {
         "2": "Btn_n;1",
@@ -10074,7 +10074,7 @@
       "model": "WP8621",
       "chip": "BL2028N",
       "board": "WIFI001_V20",
-      "flags": "-2147483648",
+      "flags": "2147483648",
       "keywords": ["BK7231N", "BK7231M", "belon"],
       "pins": {
         "0": "LED;5",
