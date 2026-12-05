@@ -5549,7 +5549,7 @@
       "keywords": ["SpectrumSmart", "SLI031033CCT"],
       "image": "https://obrazki.elektroda.pl/5190882900_1671862774.jpg",
       "wiki": "https://www.elektroda.com/rtvforum/topic3943773.html",
-      "flag": 4352
+      "flags": "4352"
     },
     {
       "vendor": "Action",
@@ -11287,7 +11287,7 @@
         "26": "PWM;1"
       },
       "keywords": ["RGBCW", "alternate CW mode", "LED"],
-      "flag": 256,
+      "flags": "256",
       "image": "https://obrazki.elektroda.pl/4483867300_1673319939.png",
       "wiki": "https://www.elektroda.com/rtvforum/viewtopic.php?p=20377440#20377440",
       "product": ""
@@ -15828,7 +15828,7 @@
       },
       "image": "https://obrazki.elektroda.pl/1991161200_1675734721.png",
       "wiki": "https://www.elektroda.com/rtvforum/topic3954346.html",
-      "flag": 134218752,
+      "flags": "134218752",
       "command": "SM2135_Map 2 1 0 4 3",
       "keywords": ["E27", "RGBW", "9W", "SM2135"]
     },
