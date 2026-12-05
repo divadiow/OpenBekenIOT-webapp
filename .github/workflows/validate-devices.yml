@@ -1,0 +1,31 @@
+name: Validate device database
+
+on:
+  push:
+    paths:
+      - devices.json
+      - schema.json
+      - scripts/validate-devices.py
+      - .github/workflows/validate-devices.yml
+  pull_request:
+    paths:
+      - devices.json
+      - schema.json
+      - scripts/validate-devices.py
+      - .github/workflows/validate-devices.yml
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the schema validator
+        run: python -m pip install jsonschema==4.26.0
+      - name: Check device records against the schema
+        run: python scripts/validate-devices.py
