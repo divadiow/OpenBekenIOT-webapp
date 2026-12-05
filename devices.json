@@ -11299,7 +11299,6 @@
       "model": "C37",
       "chip": "BK7231T",
       "board": "WBLC9",
-      "flags": "",
       "keywords": ["lamp", "small edison screw"],
       "pins": {
         "7": "PWM;5",
