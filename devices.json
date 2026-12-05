@@ -863,7 +863,7 @@
     },
     {
       "vendor": "Immax",
-      "bDetailed": "NeoLite",
+      "bDetailed": "0",
       "name": "NEO LITE Smart Plug 4AC + 4USB, WiFi, TUYA",
       "model": "Neo Lite",
       "chip": "RTL8710B",
